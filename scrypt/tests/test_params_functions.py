@@ -140,9 +140,7 @@ class TestParamFunctions(unittest.TestCase):
         # Parameters should be valid. Each call measures CPU speed on its
         # own and the estimate is noisy, so only compare against the memory
         # limit here; the time limit is covered by the other tests.
-        result = checkparams(
-            logN, r, p, maxmem=1024 * 1024 * 100, maxtime=float("inf")
-        )
+        result = checkparams(logN, r, p, maxmem=1024 * 1024 * 100, maxtime=float("inf"))
         self.assertEqual(result, 0)
 
 
