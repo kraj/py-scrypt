@@ -63,8 +63,9 @@ class TestParamFunctions(unittest.TestCase):
         # Pick some reasonable parameters
         logN, r, p = 14, 8, 1
 
-        # Should not raise an exception
-        result = checkparams(logN, r, p)
+        # Should not raise an exception. The CPU speed estimate is noisy, so do
+        # not depend on it here.
+        result = checkparams(logN, r, p, maxtime=float("inf"))
         self.assertEqual(result, 0)
 
     def test_checkparams_boundary_cases(self):

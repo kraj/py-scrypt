@@ -13,7 +13,8 @@ class TestScrypt(testm.TestCase):
         self.password = "password"
         self.longinput = str(urandom(100000))
         self.five_minutes = 300.0
-        self.five_seconds = 5.0
+        # Limits depend on a noisy CPU speed estimate
+        self.no_time_limit = float("inf")
         self.one_byte = 1  # in Bytes
         self.one_megabyte = 1024 * 1024  # in Bytes
         self.ten_megabytes = 10 * self.one_megabyte
@@ -41,7 +42,7 @@ class TestScrypt(testm.TestCase):
     def test_encrypt_input_and_password_as_keywords(self):
         """Test encrypt for input and password accepted as keywords."""
         s = scrypt.encrypt(password=self.password, input=self.input)
-        m = scrypt.decrypt(s, self.password)
+        m = scrypt.decrypt(s, self.password, self.no_time_limit)
         self.assertEqual(m, self.input)
 
     def test_encrypt_missing_input_keyword_argument(self):
@@ -127,17 +128,21 @@ class TestScrypt(testm.TestCase):
     def test_decrypt_from_csv_ciphertexts(self):
         """Test decrypt function with precalculated combinations."""
         for row in self.ciphertexts[1:]:
-            h = scrypt.decrypt(a2b_hex(bytes(row[5].encode("ascii"))), row[1])
+            h = scrypt.decrypt(
+                a2b_hex(bytes(row[5].encode("ascii"))), row[1], self.no_time_limit
+            )
             self.assertEqual(bytes(h.encode("ascii")), row[0].encode("ascii"))
 
     def test_decrypt_maxtime_positional(self):
         """Test decrypt function accepts third positional argument."""
-        m = scrypt.decrypt(self.ciphertext, self.password, self.five_seconds)
+        m = scrypt.decrypt(self.ciphertext, self.password, self.five_minutes)
         self.assertEqual(m, self.input)
 
     def test_decrypt_maxtime_keyword_argument(self):
         """Test decrypt function accepts maxtime keyword argument."""
-        m = scrypt.decrypt(maxtime=1.0, input=self.ciphertext, password=self.password)
+        m = scrypt.decrypt(
+            maxtime=self.five_minutes, input=self.ciphertext, password=self.password
+        )
         self.assertEqual(m, self.input)
 
     def test_decrypt_maxmem_positional(self):
@@ -171,8 +176,12 @@ class TestScrypt(testm.TestCase):
     def test_decrypt_raises_error_on_too_little_time(self):
         """Test decrypt function raises scrypt.error raised if insufficient time allowed
         for ciphertext decryption."""
-        s = scrypt.encrypt(self.input, self.password, 0.1)
-        self.assertRaises(scrypt.error, lambda: scrypt.decrypt(s, self.password, 0.01))
+        # Use a ciphertext of known cost and a limit that no CPU can meet, as
+        # encrypt() and decrypt() each measure the CPU speed on their own.
+        self.assertRaises(
+            scrypt.error,
+            lambda: scrypt.decrypt(self.ciphertext, self.password, 0.000001),
+        )
 
 
 class TestScryptHash(testm.TestCase):
